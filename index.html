@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="ja" data-color="lavender">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FAF8FF">
+<title>こころ日記</title>
+<meta name="application-name" content="こころ日記">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap" rel="stylesheet" crossorigin="anonymous">
+<style>
+:root{
+  /* layout: one diary sheet per day, dotted rules between fields; jelly beads carry mood on every screen */
+  --milk:#FAF8FF;
+  --sheet:#FFFFFF;
+  --ink:#463F57;
+  --ink-soft:#736B89;
+  --line:#E6E0F2;
+  --accent:#B9A7F5;
+  --accent-soft:#ECE6FF;
+  --accent-ink:#5B46B0;
+  --m1:#A9B8F0; --m2:#A6DCE8; --m3:#B9E6B4; --m4:#FFD98F; --m5:#FFAFC4;
+  --night:linear-gradient(90deg,#8FA0EA 0%,#B6A6F4 34%,#F5B5CC 62%,#FFD98F 84%,#FFF0B0 100%);
+  --shadow:0 10px 24px -16px rgba(88,72,140,.45);
+  --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;
+  color-scheme:light;
+}
+:root[data-color="momo"]{--milk:#FFF8FA;--line:#F3DFE6;--accent:#FFA6BC;--accent-soft:#FFE4EB;--accent-ink:#B23A63;--shadow:0 10px 24px -16px rgba(178,58,99,.4)}
+:root[data-color="mint"]{--milk:#F5FCF9;--line:#D9EEE6;--accent:#8EDDC2;--accent-soft:#DDF6EE;--accent-ink:#1F7A5E;--shadow:0 10px 24px -16px rgba(31,122,94,.4)}
+:root[data-color="sora"]{--milk:#F6FAFF;--line:#DCE8F5;--accent:#9CCBF7;--accent-soft:#E1F0FF;--accent-ink:#2B66A8;--shadow:0 10px 24px -16px rgba(43,102,168,.4)}
+:root[data-color="lemon"]{--milk:#FFFDF3;--line:#F1EBCF;--accent:#F7D774;--accent-soft:#FFF4CC;--accent-ink:#8A6A00;--shadow:0 10px 24px -16px rgba(138,106,0,.35)}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--milk);color:var(--ink);font-family:var(--font);font-weight:500;font-size:16px;line-height:1.6;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,select,input,textarea{font:inherit;color:inherit}
+button{touch-action:manipulation;cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
+h1,h2,p{margin:0}
+
+#app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+#views{flex:1;overflow-y:auto}
+.view{padding:16px 16px 28px;display:flex;flex-direction:column;gap:16px}
+.view-title{font-size:22px;font-weight:900;letter-spacing:.02em}
+.note{font-size:13px;color:var(--ink-soft)}
+
+/* day bar */
+.daybar{display:flex;align-items:center;gap:8px}
+.daybar-mid{flex:1;min-width:0;text-align:center}
+#date-label{font-size:22px;font-weight:900;letter-spacing:.02em}
+.saved{font-size:12px;color:var(--ink-soft);min-height:1.6em}
+.round-btn{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent-soft);display:grid;place-items:center}
+.round-btn svg{width:20px;height:20px}
+.round-btn:disabled{opacity:.35;cursor:default}
+.today-pill{align-self:center;min-height:40px;border:0;border-radius:999px;background:var(--accent);padding:0 18px;font-weight:700;font-size:14px}
+
+/* sleep ribbon */
+.ribbon{background:var(--sheet);border-radius:22px;padding:14px 16px 12px;box-shadow:var(--shadow)}
+.rb-track{position:relative;height:14px;border-radius:999px;background:var(--line);overflow:hidden}
+.rb-fill{position:absolute;inset:0;background:var(--night);clip-path:inset(0 100% 0 0 round 999px);transition:clip-path .35s ease}
+.rb-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.rb-end{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.rb-end svg{width:18px;height:18px;color:var(--accent-ink)}
+.rb-dur{flex:1;text-align:center;font-weight:900;font-size:16px}
+.rb-dur.hint{font-weight:500;font-size:13px;color:var(--ink-soft)}
+
+/* diary sheet */
+.page{background:var(--sheet);border-radius:26px;box-shadow:var(--shadow);padding:6px 18px}
+.field{padding:16px 0;display:flex;flex-direction:column;gap:10px}
+.field + .field{border-top:2px dotted var(--line)}
+.f-label{font-size:15px;font-weight:700}
+.time-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.selwrap{position:relative;display:inline-block}
+.selwrap::after{content:"";position:absolute;right:13px;top:50%;width:8px;height:8px;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+select.hour{appearance:none;-webkit-appearance:none;height:46px;min-width:64px;padding:0 28px 0 14px;border-radius:16px;border:2px solid var(--line);background:var(--milk);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.colon{font-weight:900;font-size:18px;color:var(--ink-soft)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:44px;min-width:42px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:var(--sheet);font-weight:700;font-variant-numeric:tabular-nums}
+.chip.wide{padding:0 18px}
+.chip.min{padding:0;min-width:42px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent-ink)}
+textarea,.txt{width:100%;border-radius:16px;border:2px solid var(--line);background:var(--milk);padding:12px 14px;line-height:1.6}
+textarea{min-height:76px;resize:none;display:block}
+.txt{height:48px}
+input.num{height:46px;width:140px;border-radius:16px;border:2px solid var(--line);background:var(--milk);padding:0 14px;font-weight:700;font-size:18px}
+textarea:focus,.txt:focus,input.num:focus,select.hour:focus{border-color:var(--accent-ink);outline:none;box-shadow:0 0 0 4px var(--accent-soft)}
+::placeholder{color:#A49DB8}
+.empty{padding:22px 0;color:var(--ink-soft);font-size:14px}
+
+/* jelly beads */
+.jelly{
+  --c:var(--m3);
+  background:
+    radial-gradient(circle at 32% 26%,rgba(255,255,255,.95) 0 9%,rgba(255,255,255,0) 24%),
+    radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 70%,#fff) 0,var(--c) 62%,color-mix(in srgb,var(--c) 84%,#6A5AA0) 100%);
+  box-shadow:inset 0 -5px 8px rgba(70,63,87,.10),0 3px 0 color-mix(in srgb,var(--c) 72%,#6A5AA0);
+}
+.beads{display:flex;justify-content:space-between;gap:6px}
+.bead{width:50px;height:50px;border-radius:50%;border:0;font-weight:900;font-size:18px;color:var(--ink);filter:saturate(.5) brightness(1.05);transition:filter .15s ease,transform .15s ease}
+.bead[aria-pressed="true"]{filter:none;transform:translateY(-3px);outline:3px solid var(--ink);outline-offset:3px}
+.bead.pop{animation:pop .38s ease}
+.scale-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft);font-weight:700}
+@keyframes pop{0%{transform:translateY(-3px) scale(1)}35%{transform:translateY(-3px) scale(1.16,.88)}65%{transform:translateY(-3px) scale(.94,1.08)}100%{transform:translateY(-3px) scale(1)}}
+
+/* calendar */
+.cal-head{display:flex;align-items:center;gap:8px}
+.cal-title{flex:1;text-align:center;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.cal{background:var(--sheet);border-radius:26px;box-shadow:var(--shadow);padding:14px 10px 16px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px 0;justify-items:center}
+.dow{font-size:12px;color:var(--ink-soft);font-weight:700;padding-bottom:2px}
+.day{width:38px;height:38px;border-radius:50%;border:0;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;position:relative;color:var(--ink)}
+.day.has-entry:not(.has-mood)::after{content:"";position:absolute;left:50%;bottom:2px;width:5px;height:5px;border-radius:50%;background:var(--accent-ink);transform:translateX(-50%)}
+.day:not(.has-mood){background:none}
+.day.today{outline:2px solid var(--accent-ink);outline-offset:2px}
+.day:disabled{color:#C4BDD3;cursor:default}
+.legend{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--ink-soft);font-weight:700}
+.legend i{width:18px;height:18px;border-radius:50%;display:inline-block}
+
+/* graph */
+.seg{align-self:flex-start;display:inline-flex;background:var(--accent-soft);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:999px;min-height:40px;padding:0 16px;font-weight:700;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--sheet);box-shadow:0 2px 6px -2px rgba(70,63,87,.3)}
+.panel{background:var(--sheet);border-radius:26px;box-shadow:var(--shadow);padding:16px}
+.panel h2{font-size:15px;font-weight:700;margin-bottom:8px}
+.panel h2 small{font-weight:500;font-size:12px;color:var(--ink-soft)}
+.panel svg{display:block;width:100%;height:auto}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .ax{fill:var(--ink-soft);font-size:10px;font-family:var(--font);font-weight:700}
+svg .line{fill:none;stroke:var(--accent-ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;opacity:.5}
+svg .dot{stroke:#fff;stroke-width:1.5}
+svg .last{stroke:var(--ink);stroke-width:2}
+svg .bar{fill:var(--accent)}
+svg .mark{fill:var(--accent-ink)}
+.sum{font-size:13px;color:var(--ink-soft)}
+.sum b{color:var(--ink);font-weight:700}
+
+/* charms */
+.charm-list{display:flex;flex-direction:column;gap:12px;list-style:none;margin:0;padding:0}
+.charm{background:var(--sheet);border-radius:22px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:10px;border-left:8px solid var(--accent)}
+.charm p{white-space:pre-wrap;overflow-wrap:anywhere}
+.charm-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.charm-date{font-size:12px;color:var(--ink-soft);font-weight:700}
+
+/* settings */
+.set-group{display:flex;flex-direction:column;gap:10px}
+.set-group > h2{font-size:15px;font-weight:700}
+.frows{list-style:none;margin:0;padding:0 16px;background:var(--sheet);border-radius:22px;box-shadow:var(--shadow)}
+.frow{padding:12px 0;display:flex;flex-direction:column;gap:8px}
+.frow + .frow{border-top:2px dotted var(--line)}
+.frow-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.frow-label{font-weight:700;overflow-wrap:anywhere}
+.frow.is-hidden .frow-label{color:var(--ink-soft);text-decoration:line-through}
+.badge{font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.frow-ctl{display:flex;gap:6px;flex-wrap:wrap}
+.mini{min-height:40px;min-width:40px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:var(--sheet);font-size:13px;font-weight:700;display:inline-grid;place-items:center}
+.mini svg{width:16px;height:16px}
+.mini:disabled{opacity:.3;cursor:default}
+.mini.danger{border-color:#F2A7B5;color:#8A2A43}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;font-size:12px;font-weight:700;padding:4px}
+.swatch i{width:44px;height:44px;border-radius:50%;display:block}
+.swatch[aria-pressed="true"] i{outline:3px solid var(--ink);outline-offset:3px}
+.btn-col{display:flex;flex-direction:column;gap:8px}
+
+/* buttons */
+.btn{min-height:48px;border-radius:999px;border:2px solid transparent;padding:0 20px;font-weight:700;font-size:15px;background:var(--accent)}
+.btn.quiet{background:var(--sheet);border-color:var(--line)}
+.btn.danger{background:#FFE1E6;border-color:#F2A7B5;color:#8A2A43}
+.btn.block{width:100%}
+
+/* tabs */
+.tabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--sheet);border-top:2px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:16px;font-size:11px;font-weight:700;color:var(--ink-soft)}
+.tab svg{width:24px;height:24px}
+.tab[aria-current="page"]{color:var(--ink);background:var(--accent-soft)}
+
+/* bottom sheet */
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(70,63,87,.4)}
+.sheet-card{width:100%;max-width:480px;max-height:88%;overflow-y:auto;background:var(--sheet);border-radius:28px 28px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;animation:rise .22s ease}
+.sheet-head{display:flex;align-items:center;gap:8px}
+.sheet-head h2{flex:1;font-size:18px;font-weight:900}
+.sheet-body{display:flex;flex-direction:column;gap:10px}
+.lbl{font-size:14px;font-weight:700}
+.err{color:#8A2A43;font-size:13px;font-weight:700;min-height:1.4em}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1}
+textarea.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;min-height:150px;white-space:pre;overflow:auto}
+@keyframes rise{from{transform:translateY(40px)}to{transform:none}}
+
+.toast{position:fixed;left:0;right:0;margin-inline:auto;width:max-content;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateY(12px);background:var(--ink);color:#fff;font-size:14px;font-weight:700;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:30;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="views">
+
+    <section class="view" id="view-entry">
+      <header class="daybar">
+        <button type="button" class="round-btn" id="prev-day" aria-label="前の日へ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="daybar-mid">
+          <h1 id="date-label"></h1>
+          <p class="saved" id="saved" aria-live="polite"></p>
+        </div>
+        <button type="button" class="round-btn" id="next-day" aria-label="次の日へ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </header>
+      <button type="button" class="today-pill" id="go-today" hidden>今日にもどる</button>
+
+      <div class="ribbon" aria-live="polite">
+        <div class="rb-track"><div class="rb-fill" id="rb-fill"></div></div>
+        <div class="rb-row">
+          <span class="rb-end">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6z"/></svg>
+            <span id="rb-bed">--:--</span>
+          </span>
+          <span class="rb-dur hint" id="rb-dur"></span>
+          <span class="rb-end">
+            <span id="rb-wake">--:--</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></svg>
+          </span>
+        </div>
+      </div>
+
+      <div class="page" id="form"></div>
+    </section>
+
+    <section class="view" id="view-cal" hidden>
+      <div class="cal-head">
+        <button type="button" class="round-btn" id="prev-month" aria-label="前の月へ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <h1 class="cal-title" id="cal-title"></h1>
+        <button type="button" class="round-btn" id="next-month" aria-label="次の月へ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="cal"><div class="cal-grid" id="cal-grid"></div></div>
+      <div class="legend" aria-label="気分の色">
+        <span>低め</span>
+        <i class="jelly" style="--c:var(--m1)"></i><i class="jelly" style="--c:var(--m2)"></i><i class="jelly" style="--c:var(--m3)"></i><i class="jelly" style="--c:var(--m4)"></i><i class="jelly" style="--c:var(--m5)"></i>
+        <span>高め</span>
+      </div>
+      <p class="note">日付をタップすると、その日の記録が開くよ。</p>
+      <div id="cal-sample"></div>
+    </section>
+
+    <section class="view" id="view-graph" hidden>
+      <h1 class="view-title">グラフ</h1>
+      <div class="seg" role="group" aria-label="表示する期間" id="range">
+        <button type="button" data-n="14" aria-pressed="true">14日</button>
+        <button type="button" data-n="30" aria-pressed="false">30日</button>
+        <button type="button" data-n="90" aria-pressed="false">90日</button>
+      </div>
+      <div class="panel"><h2>気分 <small>1〜5</small></h2><div id="g-mood"></div></div>
+      <div class="panel"><h2>すいみん <small>時間</small></h2><div id="g-sleep"></div></div>
+      <p class="sum" id="g-sum"></p>
+      <div id="graph-sample"></div>
+    </section>
+
+    <section class="view" id="view-charm" hidden>
+      <h1 class="view-title">お守りメモ</h1>
+      <p class="note">しんどい日の自分に残しておきたい言葉を、ここにしまっておけるよ。</p>
+      <div class="panel">
+        <label class="lbl" for="charm-new">新しいメモ</label>
+        <textarea id="charm-new" rows="3" placeholder="調子のいい日に気づいたこと、など" style="margin:8px 0 10px"></textarea>
+        <button type="button" class="btn block" id="charm-add">お守りにしまう</button>
+      </div>
+      <ul class="charm-list" id="charm-list"></ul>
+    </section>
+
+    <section class="view" id="view-set" hidden>
+      <h1 class="view-title">せってい</h1>
+
+      <div class="set-group">
+        <h2>記入する項目</h2>
+        <ul class="frows" id="frows"></ul>
+        <button type="button" class="btn block" id="add-field">＋ 項目を追加</button>
+      </div>
+
+      <div class="set-group">
+        <h2>色</h2>
+        <div class="swatches" id="swatches" role="group" aria-label="アプリの色"></div>
+      </div>
+
+      <div class="set-group">
+        <h2>記録のデータ</h2>
+        <div class="btn-col">
+          <button type="button" class="btn quiet" id="do-export">記録を書き出す</button>
+          <button type="button" class="btn quiet" id="do-import">バックアップから戻す</button>
+          <button type="button" class="btn quiet" id="do-sample"></button>
+          <button type="button" class="btn danger" id="do-wipe">記録をぜんぶ消す</button>
+        </div>
+        <p class="note" id="store-note">記録はこのスマホの中だけに保存されるよ。</p>
+        <p class="note">こころ日記 バージョン 1.0</p>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="tabs" aria-label="メニュー">
+    <button type="button" class="tab" data-tab="entry" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg>
+      <span>きろく</span>
+    </button>
+    <button type="button" class="tab" data-tab="cal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+      <span>カレンダー</span>
+    </button>
+    <button type="button" class="tab" data-tab="graph">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M4 21h16"/></svg>
+      <span>グラフ</span>
+    </button>
+    <button type="button" class="tab" data-tab="charm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 8h7l2.5 3.2V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-7.8L8.5 8z"/><path d="M12 8V4M10 4h4M10 14.5h4"/></svg>
+      <span>お守り</span>
+    </button>
+    <button type="button" class="tab" data-tab="set">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>
+      <span>せってい</span>
+    </button>
+  </nav>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1" id="sheet-card">
+    <div class="sheet-head">
+      <h2 id="sheet-title"></h2>
+      <button type="button" class="round-btn" id="sheet-close" aria-label="とじる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+var KEY = 'kokoro-nikki-v1';
+var IN_FRAME = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
+var WD = ['日','月','火','水','木','金','土'];
+var TYPE_NAME = { select:'選択式', text:'自由記入', number:'数字', yesno:'はい・いいえ', time:'時刻', scale:'5段階' };
+var TYPE_ORDER = ['select','text','number','yesno','time','scale'];
+var COLORS = [
+  { id:'lavender', name:'らべんだー', hex:'#B9A7F5' },
+  { id:'momo',     name:'もも',       hex:'#FFA6BC' },
+  { id:'mint',     name:'みんと',     hex:'#8EDDC2' },
+  { id:'sora',     name:'そら',       hex:'#9CCBF7' },
+  { id:'lemon',    name:'れもん',     hex:'#F7D774' }
+];
+var MINUTES = ['00','15','30','45'];
+
+/* ---------- helpers ---------- */
+function $(sel, root){ return (root || document).querySelector(sel); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+function pad(n){ return String(n).padStart(2, '0'); }
+function uid(){ return 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+function keyOf(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function parseKey(k){ var p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function addDays(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function todayKey(){ return keyOf(new Date()); }
+function labelOf(d){ return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）'; }
+function toMin(t){
+  if (typeof t !== 'string' || !/^\d{1,2}:\d{2}$/.test(t)) return null;
+  var p = t.split(':').map(Number);
+  if (p[0] > 23 || p[1] > 59) return null;
+  return p[0] * 60 + p[1];
+}
+function sleepMinutes(e){
+  if (!e) return null;
+  var b = toMin(e.bed), w = toMin(e.wake);
+  if (b == null || w == null) return null;
+  var d = (w - b + 1440) % 1440;
+  return d === 0 ? null : d;
+}
+function fmtDur(min){ var h = Math.floor(min / 60), m = Math.round(min % 60); return h + '時間' + (m ? m + '分' : ''); }
+function moodOf(e){ var v = e && e.mood; return (v === 1 || v === 2 || v === 3 || v === 4 || v === 5) ? v : null; }
+
+/* ---------- state ---------- */
+function defaults(){
+  return {
+    v: 1, color: 'lavender',
+    fields: [
+      { id:'bed',    label:'昨夜寝た時間',       type:'time',   builtin:true },
+      { id:'wake',   label:'今朝目が覚めた時間', type:'time',   builtin:true },
+      { id:'out',    label:'外出',               type:'select', options:['あり','なし'], builtin:true },
+      { id:'mood',   label:'今日の気分',         type:'scale',  builtin:true },
+      { id:'events', label:'今日のできごと',     type:'text',   builtin:true },
+      { id:'feel',   label:'今日の気持ち',       type:'text',   builtin:true }
+    ],
+    entries: {}, charms: []
+  };
+}
+function normalize(s){
+  var d = defaults();
+  if (!s || typeof s !== 'object') return d;
+  var out = { v:1, color:d.color, fields:[], entries:{}, charms:[] };
+  if (COLORS.some(function(c){ return c.id === s.color; })) out.color = s.color;
+  var seen = {};
+  if (Array.isArray(s.fields)) {
+    s.fields.forEach(function(f){
+      if (!f || typeof f.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(f.id) || seen[f.id]) return;
+      if (typeof f.label !== 'string' || !f.label.trim() || !TYPE_NAME[f.type]) return;
+      seen[f.id] = true;
+      var nf = { id:f.id, label:f.label.trim().slice(0, 40), type:f.type };
+      if (f.type === 'select') {
+        nf.options = Array.isArray(f.options) ? f.options.map(function(o){ return String(o).trim().slice(0, 30); }).filter(Boolean).slice(0, 12) : [];
+        if (nf.options.length < 2) return;
+      }
+      if (f.hidden) nf.hidden = true;
+      if (f.builtin) nf.builtin = true;
+      out.fields.push(nf);
+    });
+  }
+  if (!out.fields.length) out.fields = d.fields;
+  if (s.entries && typeof s.entries === 'object') {
+    Object.keys(s.entries).forEach(function(k){
+      var e = s.entries[k];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && e && typeof e === 'object' && !Array.isArray(e)) out.entries[k] = e;
+    });
+  }
+  if (Array.isArray(s.charms)) {
+    s.charms.forEach(function(c){
+      if (c && typeof c.text === 'string' && c.text.trim()) out.charms.push({ id:String(c.id || uid()), text:c.text, at:typeof c.at === 'string' ? c.at : '' });
+    });
+  }
+  return out;
+}
+function load(){
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  var s = null;
+  if (raw) { try { s = JSON.parse(raw); } catch (e) {} }
+  return normalize(s);
+}
+var state = load();
+var storageOk = true;
+var savedTimer = null;
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true; }
+  catch (e) { storageOk = false; }
+  var el = $('#saved');
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(function(){
+    el.textContent = storageOk ? '保存したよ' : 'この画面をとじると消えるかも';
+    setTimeout(function(){ el.textContent = ''; }, 1800);
+  }, 350);
+}
+function fieldById(id){ for (var i = 0; i < state.fields.length; i++) { if (state.fields[i].id === id) return state.fields[i]; } return null; }
+function isEmptyEntry(e){ return Object.keys(e).filter(function(k){ return k.charAt(0) !== '_'; }).length === 0; }
+function setVal(k, id, val){
+  var e = state.entries[k];
+  if (val === '' || val == null) {
+    if (e) { delete e[id]; if (isEmptyEntry(e)) delete state.entries[k]; }
+  } else {
+    if (!e) e = state.entries[k] = {};
+    e[id] = val;
+    if (e._sample) delete e._sample;
+  }
+  save();
+}
+
+/* ---------- toast / sheet ---------- */
+var toastTimer = null;
+function toast(msg){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+var lastFocus = null;
+function openSheet(title, html, mount){
+  lastFocus = document.activeElement;
+  $('#sheet-title').textContent = title;
+  $('#sheet-body').innerHTML = html;
+  $('#sheet').hidden = false;
+  if (mount) mount($('#sheet-body'));
+  $('#sheet-card').scrollTop = 0;
+  $('#sheet-card').focus({ preventScroll:true });
+}
+function closeSheet(){
+  $('#sheet').hidden = true;
+  $('#sheet-body').innerHTML = '';
+  if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus({ preventScroll:true });
+}
+function confirmSheet(title, msg, okLabel, danger, onOk){
+  openSheet(title,
+    '<p>' + esc(msg) + '</p>' +
+    '<div class="row"><button type="button" class="btn quiet" id="cf-no">やめておく</button>' +
+    '<button type="button" class="btn' + (danger ? ' danger' : '') + '" id="cf-ok">' + esc(okLabel) + '</button></div>',
+    function(body){
+      $('#cf-no', body).addEventListener('click', closeSheet);
+      $('#cf-ok', body).addEventListener('click', function(){ closeSheet(); onOk(); });
+    });
+}
+$('#sheet-close').addEventListener('click', closeSheet);
+$('#sheet').addEventListener('click', function(ev){ if (ev.target === this) closeSheet(); });
+document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+
+/* ---------- tabs ---------- */
+var tab = 'entry';
+function switchTab(name){
+  tab = name;
+  ['entry','cal','graph','charm','set'].forEach(function(t){ $('#view-' + t).hidden = (t !== name); });
+  document.querySelectorAll('.tab').forEach(function(b){
+    if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  $('#views').scrollTop = 0;
+  if (name === 'entry') renderEntry();
+  if (name === 'cal') renderCalendar();
+  if (name === 'graph') renderGraph();
+  if (name === 'charm') renderCharms();
+  if (name === 'set') renderSettings();
+}
+document.querySelectorAll('.tab').forEach(function(b){ b.addEventListener('click', function(){ switchTab(b.dataset.tab); }); });
+
+/* ---------- entry ---------- */
+var cur = todayKey();
+var form = $('#form');
+
+function fieldHTML(f, v){
+  var id = esc(f.id), body = '', i;
+  if (f.type === 'time') {
+    var hm = (typeof v === 'string' && toMin(v) != null) ? v.split(':') : ['', ''];
+    var start = f.id === 'bed' ? 19 : (f.id === 'wake' ? 4 : 0);
+    var opts = '<option value="">--</option>';
+    for (i = 0; i < 24; i++) {
+      var h = (start + i) % 24;
+      opts += '<option value="' + h + '"' + (hm[0] !== '' && Number(hm[0]) === h ? ' selected' : '') + '>' + h + '</option>';
+    }
+    var mins = MINUTES.map(function(m){
+      return '<button type="button" class="chip min" data-min="' + m + '" aria-pressed="' + (hm[1] === m) + '" aria-label="' + m + '分">' + m + '</button>';
+    }).join('');
+    body = '<div class="time-row"><span class="selwrap"><select class="hour" id="h-' + id + '" aria-label="' + esc(f.label) + '（時）">' + opts + '</select></span>' +
+           '<span class="colon" aria-hidden="true">:</span><div class="chips" role="group" aria-label="' + esc(f.label) + '（分）">' + mins + '</div></div>';
+  } else if (f.type === 'select' || f.type === 'yesno') {
+    var list = f.type === 'yesno' ? ['はい','いいえ'] : (f.options || []);
+    body = '<div class="chips" role="group" aria-labelledby="lb-' + id + '">' + list.map(function(o){
+      return '<button type="button" class="chip wide opt" data-v="' + esc(o) + '" aria-pressed="' + (v === o) + '">' + esc(o) + '</button>';
+    }).join('') + '</div>';
+  } else if (f.type === 'scale') {
+    var beads = '';
+    for (i = 1; i <= 5; i++) {
+      beads += '<button type="button" class="bead jelly" style="--c:var(--m' + i + ')" data-val="' + i + '" aria-pressed="' + (v === i) + '" aria-label="5段階の' + i + '">' + i + '</button>';
+    }
+    body = '<div class="beads" role="group" aria-labelledby="lb-' + id + '">' + beads + '</div><div class="scale-ends" aria-hidden="true"><span>低め</span><span>高め</span></div>';
+  } else if (f.type === 'number') {
+    body = '<input type="number" inputmode="decimal" step="any" class="num" id="n-' + id + '" aria-labelledby="lb-' + id + '" value="' + (typeof v === 'number' ? esc(String(v)) : '') + '">';
+  } else {
+    body = '<textarea id="t-' + id + '" rows="2" aria-labelledby="lb-' + id + '" placeholder="ひとことでOK"></textarea>';
+  }
+  return '<section class="field" data-id="' + id + '" data-type="' + f.type + '"><h2 class="f-label" id="lb-' + id + '">' + esc(f.label) + '</h2>' + body + '</section>';
+}
+function grow(t){ t.style.height = 'auto'; t.style.height = Math.max(76, t.scrollHeight + 4) + 'px'; }
+
+function renderRibbon(){
+  var e = state.entries[cur] || {};
+  var b = toMin(e.bed), w = toMin(e.wake);
+  $('#rb-bed').textContent = b == null ? '--:--' : e.bed;
+  $('#rb-wake').textContent = w == null ? '--:--' : e.wake;
+  var dur = $('#rb-dur'), fill = $('#rb-fill');
+  var sm = sleepMinutes(e);
+  if (sm == null) {
+    dur.textContent = '寝た時間と起きた時間で計算するよ';
+    dur.classList.add('hint');
+    fill.style.clipPath = 'inset(0 100% 0 0 round 999px)';
+    return;
+  }
+  dur.textContent = 'すいみん ' + fmtDur(sm);
+  dur.classList.remove('hint');
+  /* track runs from 18:00 to 14:00 the next day */
+  var span = 20 * 60;
+  var p1 = ((b - 18 * 60 + 1440) % 1440) / span;
+  var p2 = p1 + sm / span;
+  if (p1 >= 1) { fill.style.clipPath = 'inset(0 100% 0 0 round 999px)'; return; }
+  p2 = Math.min(1, p2);
+  fill.style.clipPath = 'inset(0 ' + ((1 - p2) * 100).toFixed(1) + '% 0 ' + (p1 * 100).toFixed(1) + '% round 999px)';
+}
+
+function renderEntry(){
+  var d = parseKey(cur), tk = todayKey();
+  $('#date-label').textContent = labelOf(d);
+  $('#go-today').hidden = (cur === tk);
+  $('#next-day').disabled = (cur >= tk);
+  var e = state.entries[cur] || {};
+  var shown = state.fields.filter(function(f){ return !f.hidden; });
+  form.innerHTML = shown.length
+    ? shown.map(function(f){ return fieldHTML(f, e[f.id]); }).join('')
+    : '<p class="empty">表示する項目がないよ。「せってい」で項目を表示にしてね。</p>';
+  form.querySelectorAll('textarea').forEach(function(t){
+    var f = fieldById(t.closest('.field').dataset.id);
+    t.value = (f && typeof e[f.id] === 'string') ? e[f.id] : '';
+    grow(t);
+  });
+  renderRibbon();
+}
+function syncPressed(sec, selector, test){
+  sec.querySelectorAll(selector).forEach(function(b){ b.setAttribute('aria-pressed', String(test(b))); });
+}
+form.addEventListener('click', function(ev){
+  var btn = ev.target.closest('button');
+  if (!btn || !form.contains(btn)) return;
+  var sec = btn.closest('.field'); if (!sec) return;
+  var f = fieldById(sec.dataset.id); if (!f) return;
+  var e = state.entries[cur] || {};
+  if (btn.classList.contains('min')) {
+    var sel = $('select.hour', sec);
+    if (sel.value === '') { toast('先に左の「時」を選んでね'); return; }
+    var val = pad(Number(sel.value)) + ':' + btn.dataset.min;
+    setVal(cur, f.id, val);
+    syncPressed(sec, '.min', function(b){ return b.dataset.min === btn.dataset.min; });
+    renderRibbon();
+  } else if (btn.classList.contains('opt')) {
+    var now = (e[f.id] === btn.dataset.v) ? '' : btn.dataset.v;
+    setVal(cur, f.id, now);
+    syncPressed(sec, '.opt', function(b){ return now !== '' && b.dataset.v === now; });
+  } else if (btn.classList.contains('bead')) {
+    var n = Number(btn.dataset.val);
+    var nv = (e[f.id] === n) ? '' : n;
+    setVal(cur, f.id, nv);
+    syncPressed(sec, '.bead', function(b){ return nv !== '' && Number(b.dataset.val) === nv; });
+    if (nv !== '') { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+  }
+});
+form.addEventListener('change', function(ev){
+  var sel = ev.target.closest('select.hour'); if (!sel) return;
+  var sec = sel.closest('.field'); var f = fieldById(sec.dataset.id); if (!f) return;
+  var e = state.entries[cur] || {};
+  if (sel.value === '') {
+    setVal(cur, f.id, '');
+    syncPressed(sec, '.min', function(){ return false; });
+  } else {
+    var old = (typeof e[f.id] === 'string' && toMin(e[f.id]) != null) ? e[f.id].split(':')[1] : '';
+    var m = MINUTES.indexOf(old) >= 0 ? old : '00';
+    setVal(cur, f.id, pad(Number(sel.value)) + ':' + m);
+    syncPressed(sec, '.min', function(b){ return b.dataset.min === m; });
+  }
+  renderRibbon();
+});
+form.addEventListener('input', function(ev){
+  var t = ev.target; var sec = t.closest('.field'); if (!sec) return;
+  var f = fieldById(sec.dataset.id); if (!f) return;
+  if (t.tagName === 'TEXTAREA') {
+    setVal(cur, f.id, t.value.trim() === '' ? '' : t.value);
+    grow(t);
+  } else if (t.classList.contains('num')) {
+    var raw = t.value.trim();
+    setVal(cur, f.id, (raw === '' || isNaN(Number(raw))) ? '' : Number(raw));
+  }
+});
+$('#prev-day').addEventListener('click', function(){ cur = keyOf(addDays(parseKey(cur), -1)); renderEntry(); });
+$('#next-day').addEventListener('click', function(){ if (cur < todayKey()) { cur = keyOf(addDays(parseKey(cur), 1)); renderEntry(); } });
+$('#go-today').addEventListener('click', function(){ cur = todayKey(); renderEntry(); });
+
+/* ---------- samples ---------- */
+function hasSamples(){ return Object.keys(state.entries).some(function(k){ return state.entries[k]._sample; }); }
+function addSamples(){
+  var beds = ['23:00','23:30','00:15','23:45','01:00','00:30','23:15','00:00','01:30','22:45'];
+  var wakes = ['07:00','07:15','06:45','07:30','08:00','07:15','06:30','07:45','08:15','07:00'];
+  var moods = [3,4,3,2,3,4,5,4,3,3,2,3,4,4,3,5,4,3,2,3,4];
+  var ev = ['もちと長めに散歩した','仕事を早めに終えた','雨で家にいた','新しいお菓子を買った','絵を1枚つくった'];
+  var end = parseKey(todayKey());
+  for (var i = 1; i <= 21; i++) {
+    var k = keyOf(addDays(end, -i));
+    if (state.entries[k]) continue;
+    if (i % 8 === 5) continue;
+    state.entries[k] = {
+      bed: beds[i % beds.length], wake: wakes[(i * 3) % wakes.length],
+      out: (i % 4 === 2) ? 'なし' : 'あり', mood: moods[i % moods.length],
+      events: '（サンプル）' + ev[i % ev.length], _sample: true
+    };
+  }
+  save();
+}
+function removeSamples(){
+  Object.keys(state.entries).forEach(function(k){ if (state.entries[k]._sample) delete state.entries[k]; });
+  save();
+}
+function sampleBlock(el){
+  var n = Object.keys(state.entries).length;
+  if (hasSamples()) {
+    el.innerHTML = '<p class="note">いまサンプルの記録が入っているよ。</p><button type="button" class="btn quiet block" data-sample="off">サンプルの記録を消す</button>';
+  } else if (n < 2) {
+    el.innerHTML = '<p class="note">記録がたまるとここに色や線が出るよ。先に見た目を確かめたいときは、サンプルを入れてみてね。</p><button type="button" class="btn quiet block" data-sample="on">サンプルの記録を入れてみる</button>';
+  } else {
+    el.innerHTML = '';
+  }
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest('[data-sample]'); if (!b) return;
+  if (b.dataset.sample === 'on') { addSamples(); toast('サンプルの記録を入れたよ'); }
+  else { removeSamples(); toast('サンプルの記録を消したよ'); }
+  if (tab === 'cal') renderCalendar();
+  if (tab === 'graph') renderGraph();
+  if (tab === 'set') renderSettings();
+});
+
+/* ---------- calendar ---------- */
+var now0 = new Date();
+var calY = now0.getFullYear(), calM = now0.getMonth();
+function renderCalendar(){
+  var t = new Date(), tk = todayKey();
+  $('#cal-title').textContent = calY + '年' + (calM + 1) + '月';
+  $('#next-month').disabled = (calY > t.getFullYear()) || (calY === t.getFullYear() && calM >= t.getMonth());
+  var first = new Date(calY, calM, 1).getDay();
+  var days = new Date(calY, calM + 1, 0).getDate();
+  var html = WD.map(function(w){ return '<span class="dow">' + w + '</span>'; }).join('');
+  var i;
+  for (i = 0; i < first; i++) html += '<span></span>';
+  for (i = 1; i <= days; i++) {
+    var k = calY + '-' + pad(calM + 1) + '-' + pad(i);
+    var e = state.entries[k], m = moodOf(e);
+    var cls = 'day' + (e ? ' has-entry' : '') + (m ? ' has-mood jelly' : '') + (k === tk ? ' today' : '');
+    var lab = (calM + 1) + '月' + i + '日' + (m ? '、気分' + m : (e ? '、記録あり' : ''));
+    html += '<button type="button" class="' + cls + '"' + (m ? ' style="--c:var(--m' + m + ')"' : '') + ' data-key="' + k + '"' + (k > tk ? ' disabled' : '') + ' aria-label="' + lab + '">' + i + '</button>';
+  }
+  $('#cal-grid').innerHTML = html;
+  sampleBlock($('#cal-sample'));
+}
+$('#cal-grid').addEventListener('click', function(ev){
+  var b = ev.target.closest('.day'); if (!b || b.disabled) return;
+  cur = b.dataset.key; switchTab('entry');
+});
+$('#prev-month').addEventListener('click', function(){ calM--; if (calM < 0) { calM = 11; calY--; } renderCalendar(); });
+$('#next-month').addEventListener('click', function(){ calM++; if (calM > 11) { calM = 0; calY++; } renderCalendar(); });
+
+/* ---------- graph ---------- */
+var rangeN = 14;
+function series(n){
+  var end = parseKey(todayKey()), arr = [];
+  for (var i = n - 1; i >= 0; i--) {
+    var d = addDays(end, -i), e = state.entries[keyOf(d)];
+    arr.push({ d:d, has:!!e, mood:moodOf(e), sleep:sleepMinutes(e), out:e ? e.out : null });
+  }
+  return arr;
+}
+function xLabels(s, x, y){
+  var n = s.length, idx = [0, Math.floor((n - 1) / 2), n - 1], out = '';
+  idx.forEach(function(i, j){
+    out += '<text class="ax" x="' + x(i).toFixed(1) + '" y="' + y + '" text-anchor="' + (j === 0 ? 'start' : (j === 2 ? 'end' : 'middle')) + '">' + (s[i].d.getMonth() + 1) + '/' + s[i].d.getDate() + '</text>';
+  });
+  return out;
+}
+function moodChart(s){
+  var W = 340, H = 150, L = 22, R = 8, T = 12, B = 22, pw = W - L - R, ph = H - T - B, n = s.length;
+  var x = function(i){ return L + pw * (i + 0.5) / n; };
+  var y = function(v){ return T + ph * (5 - v) / 4; };
+  var g = '', v, dpath = '', pen = false, dots = '', last = -1;
+  for (v = 1; v <= 5; v++) g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="ax" x="' + (L - 8) + '" y="' + (y(v) + 3.5) + '" text-anchor="end">' + v + '</text>';
+  s.forEach(function(p, i){ if (p.mood != null) last = i; });
+  var r = n > 45 ? 2.6 : 4.4;
+  s.forEach(function(p, i){
+    if (p.mood == null) { pen = false; return; }
+    dpath += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.mood).toFixed(1) + ' ';
+    pen = true;
+    dots += '<circle class="dot' + (i === last ? ' last' : '') + '" cx="' + x(i).toFixed(1) + '" cy="' + y(p.mood).toFixed(1) + '" r="' + (i === last ? r + 1.4 : r) + '" fill="var(--m' + p.mood + ')"/>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="気分のグラフ">' + g + '<path class="line" d="' + dpath + '"/>' + dots + xLabels(s, x, H - 5) + '</svg>';
+}
+function sleepChart(s, onValue){
+  var W = 340, H = 150, L = 22, R = 8, T = 10, B = 40, pw = W - L - R, ph = H - T - B, n = s.length, MAXH = 12;
+  var x = function(i){ return L + pw * (i + 0.5) / n; };
+  var y = function(h){ return T + ph * (1 - Math.min(h, MAXH) / MAXH); };
+  var g = '', bars = '', marks = '', bw = Math.max(2, pw / n * 0.62);
+  [0, 4, 8, 12].forEach(function(h){ g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(h) + '" y2="' + y(h) + '"/><text class="ax" x="' + (L - 8) + '" y="' + (y(h) + 3.5) + '" text-anchor="end">' + h + '</text>'; });
+  s.forEach(function(p, i){
+    if (p.sleep != null) {
+      var h = p.sleep / 60, top = y(h);
+      bars += '<rect class="bar" x="' + (x(i) - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (T + ph - top).toFixed(1) + '" rx="' + Math.min(3, bw / 2).toFixed(1) + '"/>';
+    }
+    if (onValue && p.out === onValue) marks += '<circle class="mark" cx="' + x(i).toFixed(1) + '" cy="' + (T + ph + 12) + '" r="' + (n > 45 ? 1.6 : 2.6) + '"/>';
+  });
+  var cap = onValue ? '<text class="ax" x="' + L + '" y="' + (H - 4) + '">● 外出「' + esc(onValue) + '」の日</text>' : '';
+  var xl = '';
+  [0, Math.floor((n - 1) / 2), n - 1].forEach(function(i, j){
+    if (onValue && j === 0) return;
+    xl += '<text class="ax" x="' + x(i).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="' + (j === 2 ? 'end' : 'middle') + '">' + (s[i].d.getMonth() + 1) + '/' + s[i].d.getDate() + '</text>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="すいみん時間のグラフ">' + g + bars + marks + cap + xl + '</svg>';
+}
+function renderGraph(){
+  var s = series(rangeN);
+  var moods = s.filter(function(p){ return p.mood != null; });
+  var sleeps = s.filter(function(p){ return p.sleep != null; });
+  var outF = fieldById('out');
+  var onValue = (outF && !outF.hidden && outF.options && outF.options.length) ? outF.options[0] : null;
+  $('#g-mood').innerHTML = moods.length ? moodChart(s) : '<p class="note">気分を記録すると、ここに線が出るよ。</p>';
+  $('#g-sleep').innerHTML = sleeps.length ? sleepChart(s, onValue) : '<p class="note">寝た時間と起きた時間を記録すると、ここに出るよ。</p>';
+  var days = s.filter(function(p){ return p.has; }).length;
+  var parts = ['記録した日 <b>' + days + '日</b>'];
+  if (moods.length) parts.push('気分の平均 <b>' + (moods.reduce(function(a, p){ return a + p.mood; }, 0) / moods.length).toFixed(1) + '</b>');
+  if (sleeps.length) parts.push('すいみんの平均 <b>' + fmtDur(Math.round(sleeps.reduce(function(a, p){ return a + p.sleep; }, 0) / sleeps.length)) + '</b>');
+  $('#g-sum').innerHTML = 'この' + rangeN + '日間：' + parts.join('、');
+  sampleBlock($('#graph-sample'));
+}
+$('#range').addEventListener('click', function(ev){
+  var b = ev.target.closest('button'); if (!b) return;
+  rangeN = Number(b.dataset.n);
+  this.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+  renderGraph();
+});
+
+/* ---------- charms ---------- */
+function renderCharms(){
+  var ul = $('#charm-list');
+  ul.innerHTML = state.charms.map(function(c){
+    return '<li class="charm" data-id="' + esc(c.id) + '"><p>' + esc(c.text) + '</p><div class="charm-foot"><span class="charm-date">' + esc(c.at) + '</span>' +
+           '<span class="row"><button type="button" class="mini" data-act="edit">なおす</button><button type="button" class="mini danger" data-act="del">消す</button></span></div></li>';
+  }).join('');
+}
+$('#charm-add').addEventListener('click', function(){
+  var t = $('#charm-new'), v = t.value.trim();
+  if (!v) { toast('メモを書いてから押してね'); return; }
+  var d = new Date();
+  state.charms.unshift({ id:uid(), text:v, at:d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() });
+  t.value = ''; save(); renderCharms(); toast('お守りにしまったよ');
+});
+$('#charm-list').addEventListener('click', function(ev){
+  var b = ev.target.closest('button'); if (!b) return;
+  var li = b.closest('.charm'), id = li.dataset.id;
+  var c = state.charms.filter(function(x){ return x.id === id; })[0]; if (!c) return;
+  if (b.dataset.act === 'del') {
+    confirmSheet('お守りメモを消す', 'このメモを消すよ。元には戻せないけど、いい？', '消す', true, function(){
+      state.charms = state.charms.filter(function(x){ return x.id !== id; }); save(); renderCharms();
+    });
+  } else {
+    openSheet('お守りメモをなおす', '<textarea id="ce-text" rows="5"></textarea><button type="button" class="btn block" id="ce-ok">保存する</button>', function(body){
+      $('#ce-text', body).value = c.text;
+      $('#ce-ok', body).addEventListener('click', function(){
+        var v = $('#ce-text', body).value.trim();
+        if (!v) { toast('空っぽにはできないよ'); return; }
+        c.text = v; save(); closeSheet(); renderCharms();
+      });
+    });
+  }
+});
+
+/* ---------- settings ---------- */
+var UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>';
+var DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
+function renderSettings(){
+  var n = state.fields.length;
+  $('#frows').innerHTML = state.fields.map(function(f, i){
+    return '<li class="frow' + (f.hidden ? ' is-hidden' : '') + '" data-id="' + esc(f.id) + '">' +
+      '<div class="frow-main"><span class="frow-label">' + esc(f.label) + '</span><span class="badge">' + TYPE_NAME[f.type] + '</span></div>' +
+      '<div class="frow-ctl">' +
+      '<button type="button" class="mini" data-act="up" aria-label="上へ動かす"' + (i === 0 ? ' disabled' : '') + '>' + UP + '</button>' +
+      '<button type="button" class="mini" data-act="down" aria-label="下へ動かす"' + (i === n - 1 ? ' disabled' : '') + '>' + DOWN + '</button>' +
+      '<button type="button" class="mini" data-act="toggle">' + (f.hidden ? '表示する' : 'かくす') + '</button>' +
+      '<button type="button" class="mini" data-act="edit">なおす</button>' +
+      (f.builtin ? '' : '<button type="button" class="mini danger" data-act="del">削除</button>') +
+      '</div></li>';
+  }).join('');
+  $('#swatches').innerHTML = COLORS.map(function(c){
+    return '<button type="button" class="swatch" data-color="' + c.id + '" aria-pressed="' + (state.color === c.id) + '"><i style="background:' + c.hex + '"></i>' + c.name + '</button>';
+  }).join('');
+  $('#do-sample').textContent = hasSamples() ? 'サンプルの記録を消す' : 'サンプルの記録を入れてみる';
+  $('#do-sample').dataset.sample = hasSamples() ? 'off' : 'on';
+  $('#store-note').textContent = storageOk ? '記録はこのスマホの中だけに保存されるよ。' : 'いまの画面では記録を保存できないみたい。とじると消えるかも。';
+}
+function applyColor(){
+  document.documentElement.setAttribute('data-color', state.color);
+  var meta = $('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--milk').trim() || '#FAF8FF');
+}
+$('#swatches').addEventListener('click', function(ev){
+  var b = ev.target.closest('.swatch'); if (!b) return;
+  state.color = b.dataset.color; save(); applyColor(); renderSettings();
+});
+$('#frows').addEventListener('click', function(ev){
+  var b = ev.target.closest('button'); if (!b || b.disabled) return;
+  var id = b.closest('.frow').dataset.id, i = -1;
+  state.fields.forEach(function(f, j){ if (f.id === id) i = j; });
+  if (i < 0) return;
+  var f = state.fields[i], act = b.dataset.act;
+  if (act === 'up' && i > 0) { state.fields.splice(i - 1, 0, state.fields.splice(i, 1)[0]); save(); renderSettings(); }
+  else if (act === 'down' && i < state.fields.length - 1) { state.fields.splice(i + 1, 0, state.fields.splice(i, 1)[0]); save(); renderSettings(); }
+  else if (act === 'toggle') { if (f.hidden) delete f.hidden; else f.hidden = true; save(); renderSettings(); }
+  else if (act === 'edit') { openFieldSheet(f); }
+  else if (act === 'del') {
+    confirmSheet('項目を削除', '「' + f.label + '」を削除するよ。この項目に書いた内容は表示されなくなるけど、いい？', '削除する', true, function(){
+      state.fields = state.fields.filter(function(x){ return x.id !== id; }); save(); renderSettings(); toast('項目を削除したよ');
+    });
+  }
+});
+function openFieldSheet(f){
+  var editing = !!f, type = editing ? f.type : 'select';
+  var html =
+    '<label class="lbl" for="fs-name">名前</label>' +
+    '<input id="fs-name" class="txt" maxlength="40" placeholder="例：生理、SNS、ごはん" autocomplete="off">' +
+    (editing
+      ? '<p class="note">種類：' + TYPE_NAME[type] + '（あとから変えられないよ）</p>'
+      : '<p class="lbl" id="fs-type-l">種類</p><div class="chips" role="group" aria-labelledby="fs-type-l" id="fs-types">' +
+        TYPE_ORDER.map(function(t){ return '<button type="button" class="chip wide" data-t="' + t + '" aria-pressed="' + (t === type) + '">' + TYPE_NAME[t] + '</button>'; }).join('') + '</div>') +
+    '<div id="fs-opts-wrap"><label class="lbl" for="fs-opts">選択肢（1行に1つ）</label><textarea id="fs-opts" rows="3" placeholder="あり&#10;なし"></textarea></div>' +
+    '<p class="err" id="fs-err" role="alert"></p>' +
+    '<button type="button" class="btn block" id="fs-ok">' + (editing ? '保存する' : 'この項目を追加する') + '</button>';
+  openSheet(editing ? '項目をなおす' : '項目を追加', html, function(body){
+    var name = $('#fs-name', body), opts = $('#fs-opts', body), wrap = $('#fs-opts-wrap', body), err = $('#fs-err', body);
+    if (editing) { name.value = f.label; if (f.type === 'select') opts.value = (f.options || []).join('\n'); }
+    function sync(){ wrap.hidden = (type !== 'select'); }
+    sync();
+    var types = $('#fs-types', body);
+    if (types) types.addEventListener('click', function(ev){
+      var b = ev.target.closest('button'); if (!b) return;
+      type = b.dataset.t;
+      types.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      sync();
+    });
+    $('#fs-ok', body).addEventListener('click', function(){
+      var label = name.value.trim(), list = [];
+      if (!label) { err.textContent = '名前を入れてね。'; return; }
+      if (type === 'select') {
+        opts.value.split(/\r?\n/).forEach(function(o){ o = o.trim().slice(0, 30); if (o && list.indexOf(o) < 0) list.push(o); });
+        if (list.length < 2) { err.textContent = '選択肢を2つ以上、1行に1つずつ書いてね。'; return; }
+        if (list.length > 12) { err.textContent = '選択肢は12個までにしてね。'; return; }
+      }
+      if (editing) {
+        f.label = label;
+        if (type === 'select') f.options = list;
+        toast('項目を保存したよ');
+      } else {
+        var nf = { id:uid(), label:label, type:type };
+        if (type === 'select') nf.options = list;
+        state.fields.push(nf);
+        toast('「' + label + '」を追加したよ');
+      }
+      save(); closeSheet(); renderSettings();
+    });
+  });
+}
+$('#add-field').addEventListener('click', function(){ openFieldSheet(null); });
+
+/* ---------- export / import ---------- */
+function csvCell(s){
+  s = String(s);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function buildCSV(){
+  var fs = state.fields;
+  var rows = [['日付'].concat(fs.map(function(f){ return f.label; })).concat(['すいみん（分）'])];
+  Object.keys(state.entries).sort().forEach(function(k){
+    var e = state.entries[k], r = [k];
+    fs.forEach(function(f){ r.push(e[f.id] == null ? '' : e[f.id]); });
+    var sm = sleepMinutes(e); r.push(sm == null ? '' : sm);
+    rows.push(r);
+  });
+  return rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+}
+function downloadFile(name, text, mime){
+  try {
+    var url = URL.createObjectURL(new Blob([text], { type:mime }));
+    var a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+    return true;
+  } catch (e) { return false; }
+}
+function copyText(text, area){
+  function manual(){ area.focus(); area.select(); toast('自動でコピーできなかった。選んだ状態にしたので、長押しでコピーしてね'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){ toast('コピーしたよ'); }, manual);
+  else manual();
+}
+$('#do-export').addEventListener('click', function(){
+  var kind = 'json';
+  var html =
+    '<div class="seg" role="group" aria-label="書き出す形式" id="ex-kind"><button type="button" data-k="json" aria-pressed="true">バックアップ用</button><button type="button" data-k="csv" aria-pressed="false">表（CSV）</button></div>' +
+    '<p class="note" id="ex-note"></p>' +
+    '<textarea class="code" id="ex-text" readonly aria-label="書き出した内容"></textarea>' +
+    '<div class="row"><button type="button" class="btn" id="ex-copy">コピーする</button>' +
+    (IN_FRAME ? '' : '<button type="button" class="btn quiet" id="ex-save">ファイルで保存する</button>') + '</div>';
+  openSheet('記録を書き出す', html, function(body){
+    var area = $('#ex-text', body), note = $('#ex-note', body);
+    function fill(){
+      area.value = kind === 'json' ? JSON.stringify(state, null, 1) : buildCSV();
+      note.textContent = kind === 'json' ? 'あとで「バックアップから戻す」に使える形だよ。' : '表計算ソフトで開ける形だよ。';
+    }
+    fill();
+    $('#ex-kind', body).addEventListener('click', function(ev){
+      var b = ev.target.closest('button'); if (!b) return;
+      kind = b.dataset.k;
+      this.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      fill();
+    });
+    $('#ex-copy', body).addEventListener('click', function(){ copyText(area.value, area); });
+    var sv = $('#ex-save', body);
+    if (sv) sv.addEventListener('click', function(){
+      var stamp = todayKey();
+      var ok = kind === 'json'
+        ? downloadFile('kokoro-nikki-' + stamp + '.json', area.value, 'application/json')
+        : downloadFile('kokoro-nikki-' + stamp + '.csv', '﻿' + area.value, 'text/csv');
+      toast(ok ? 'ファイルを保存したよ' : '保存できなかった。コピーを使ってね');
+    });
+  });
+});
+$('#do-import').addEventListener('click', function(){
+  var html =
+    '<p class="note">「バックアップ用」で書き出した内容を貼りつけるか、ファイルを選んでね。いまの記録は、戻した内容に置きかわるよ。</p>' +
+    '<label class="lbl" for="im-file">ファイルから</label><input type="file" id="im-file" accept=".json,application/json">' +
+    '<label class="lbl" for="im-text">貼りつけ</label><textarea class="code" id="im-text"></textarea>' +
+    '<p class="err" id="im-err" role="alert"></p>' +
+    '<button type="button" class="btn block" id="im-ok">この内容に置きかえる</button>';
+  openSheet('バックアップから戻す', html, function(body){
+    var area = $('#im-text', body), err = $('#im-err', body);
+    $('#im-file', body).addEventListener('change', function(){
+      var file = this.files && this.files[0]; if (!file) return;
+      var rd = new FileReader();
+      rd.onload = function(){ area.value = String(rd.result || ''); };
+      rd.onerror = function(){ err.textContent = 'ファイルを読めなかった。貼りつけを使ってね。'; };
+      rd.readAsText(file);
+    });
+    $('#im-ok', body).addEventListener('click', function(){
+      var parsed = null;
+      try { parsed = JSON.parse(area.value); } catch (e) {}
+      if (!parsed || typeof parsed !== 'object' || !parsed.entries || !Array.isArray(parsed.fields)) {
+        err.textContent = 'バックアップの形になっていないみたい。「バックアップ用」で書き出した内容をそのまま入れてね。';
+        return;
+      }
+      state = normalize(parsed); save(); applyColor(); closeSheet(); renderSettings(); toast('バックアップから戻したよ');
+    });
+  });
+});
+$('#do-wipe').addEventListener('click', function(){
+  confirmSheet('記録をぜんぶ消す', '日記の記録とお守りメモを、ぜんぶ消すよ。元には戻せないから、心配なら先に書き出しておいてね。', 'ぜんぶ消す', true, function(){
+    var keep = { color:state.color, fields:state.fields };
+    state = defaults(); state.color = keep.color; state.fields = keep.fields;
+    save(); renderSettings(); toast('記録をぜんぶ消したよ');
+  });
+});
+
+/* ---------- start ---------- */
+applyColor();
+renderEntry();
+try { localStorage.setItem(KEY + '-probe', '1'); localStorage.removeItem(KEY + '-probe'); } catch (e) { storageOk = false; }
+
+/* offline support and durable storage (only when served as a real site) */
+var servedAsSite = !IN_FRAME && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+if (servedAsSite && 'serviceWorker' in navigator) {
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+if (servedAsSite && navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function(){}); }
+
+/* small hook for checking the page from outside */
+window.__nikki = { state:function(){ return state; }, sleepMinutes:sleepMinutes, buildCSV:buildCSV };
+})();
+</script>
+</body>
+</html>
