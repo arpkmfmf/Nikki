@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
 :root{
-  /* layout: one diary sheet per day, dotted rules between fields; jelly beads carry mood on every screen */
+  /* layout: each field is a dashed card with a washi-tape label; jelly beads carry mood on every screen */
   --milk:#FAF8FF;
   --sheet:#FFFFFF;
   --ink:#463F57;
@@ -69,28 +69,28 @@ h1,h2,p{margin:0}
 .rb-dur{flex:1;text-align:center;font-weight:900;font-size:16px}
 .rb-dur.hint{font-weight:500;font-size:13px;color:var(--ink-soft)}
 
-/* diary sheet */
-.page{background:var(--sheet);border-radius:26px;box-shadow:var(--shadow);padding:6px 18px}
-.field{padding:16px 0;display:flex;flex-direction:column;gap:10px}
-.field + .field{border-top:2px dotted var(--line)}
-.f-label{font-size:15px;font-weight:700}
-.time-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* diary fields: dashed cards with a washi-tape label */
+.page{display:flex;flex-direction:column;gap:30px;padding-top:14px}
+.field{position:relative;background:var(--sheet);border:2px dashed var(--accent);border-radius:24px;padding:30px 16px 18px;display:flex;flex-direction:column;gap:10px}
+.f-label{position:absolute;top:-18px;left:10px;max-width:calc(100% - 24px);font-size:15px;font-weight:900;line-height:1.35;transform:rotate(-4deg);transform-origin:left center;filter:drop-shadow(0 2px 1px rgba(70,63,87,.16))}
+.field:nth-child(even) .f-label{transform:rotate(-2.5deg)}
+.tape{display:block;padding:6px 20px;color:var(--ink);background:repeating-linear-gradient(-45deg,var(--accent) 0 7px,color-mix(in srgb,var(--accent) 52%,#fff) 7px 14px);clip-path:polygon(0 0,5px 16.6%,0 33.3%,5px 50%,0 66.6%,5px 83.3%,0 100%,100% 100%,calc(100% - 5px) 83.3%,100% 66.6%,calc(100% - 5px) 50%,100% 33.3%,calc(100% - 5px) 16.6%,100% 0)}
+.time-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .selwrap{position:relative;display:inline-block}
 .selwrap::after{content:"";position:absolute;right:13px;top:50%;width:8px;height:8px;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:translateY(-70%) rotate(45deg);pointer-events:none}
-select.hour{appearance:none;-webkit-appearance:none;height:46px;min-width:64px;padding:0 28px 0 14px;border-radius:16px;border:2px solid var(--line);background:var(--milk);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+select.tsel{appearance:none;-webkit-appearance:none;height:46px;min-width:78px;padding:0 30px 0 16px;border-radius:16px;border:2px solid var(--line);background:var(--milk);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
 .colon{font-weight:900;font-size:18px;color:var(--ink-soft)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{min-height:44px;min-width:42px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:var(--sheet);font-weight:700;font-variant-numeric:tabular-nums}
 .chip.wide{padding:0 18px}
-.chip.min{padding:0;min-width:42px}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent-ink)}
 textarea,.txt{width:100%;border-radius:16px;border:2px solid var(--line);background:var(--milk);padding:12px 14px;line-height:1.6}
 textarea{min-height:76px;resize:none;display:block}
 .txt{height:48px}
 input.num{height:46px;width:140px;border-radius:16px;border:2px solid var(--line);background:var(--milk);padding:0 14px;font-weight:700;font-size:18px}
-textarea:focus,.txt:focus,input.num:focus,select.hour:focus{border-color:var(--accent-ink);outline:none;box-shadow:0 0 0 4px var(--accent-soft)}
+textarea:focus,.txt:focus,input.num:focus,select.tsel:focus{border-color:var(--accent-ink);outline:none;box-shadow:0 0 0 4px var(--accent-soft)}
 ::placeholder{color:#A49DB8}
-.empty{padding:22px 0;color:var(--ink-soft);font-size:14px}
+.empty{padding:8px 4px;color:var(--ink-soft);font-size:14px}
 
 /* jelly beads */
 .jelly{
@@ -304,7 +304,7 @@ textarea.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;m
           <button type="button" class="btn danger" id="do-wipe">記録をぜんぶ消す</button>
         </div>
         <p class="note" id="store-note">記録はこのスマホの中だけに保存されるよ。</p>
-        <p class="note">こころ日記 バージョン 1.0</p>
+        <p class="note">こころ日記 バージョン 1.2</p>
       </div>
     </section>
 
@@ -363,7 +363,7 @@ var COLORS = [
   { id:'sora',     name:'そら',       hex:'#9CCBF7' },
   { id:'lemon',    name:'れもん',     hex:'#F7D774' }
 ];
-var MINUTES = ['00','15','30','45'];
+var MINUTES = ['00','05','10','15','20','25','30','35','40','45','50','55'];
 
 /* ---------- helpers ---------- */
 function $(sel, root){ return (root || document).querySelector(sel); }
@@ -544,11 +544,13 @@ function fieldHTML(f, v){
       var h = (start + i) % 24;
       opts += '<option value="' + h + '"' + (hm[0] !== '' && Number(hm[0]) === h ? ' selected' : '') + '>' + h + '</option>';
     }
-    var mins = MINUTES.map(function(m){
-      return '<button type="button" class="chip min" data-min="' + m + '" aria-pressed="' + (hm[1] === m) + '" aria-label="' + m + '分">' + m + '</button>';
-    }).join('');
-    body = '<div class="time-row"><span class="selwrap"><select class="hour" id="h-' + id + '" aria-label="' + esc(f.label) + '（時）">' + opts + '</select></span>' +
-           '<span class="colon" aria-hidden="true">:</span><div class="chips" role="group" aria-label="' + esc(f.label) + '（分）">' + mins + '</div></div>';
+    var mopts = '<option value="">--</option>';
+    MINUTES.forEach(function(m){ mopts += '<option value="' + m + '"' + (hm[1] === m ? ' selected' : '') + '>' + m + '</option>'; });
+    /* a saved minute that is off the 5-minute grid still has to show */
+    if (hm[1] !== '' && MINUTES.indexOf(hm[1]) < 0) mopts += '<option value="' + esc(hm[1]) + '" selected>' + esc(hm[1]) + '</option>';
+    body = '<div class="time-row"><span class="selwrap"><select class="tsel hour" id="h-' + id + '" aria-label="' + esc(f.label) + '（時）">' + opts + '</select></span>' +
+           '<span class="colon" aria-hidden="true">:</span>' +
+           '<span class="selwrap"><select class="tsel minute" id="m-' + id + '" aria-label="' + esc(f.label) + '（分）">' + mopts + '</select></span></div>';
   } else if (f.type === 'select' || f.type === 'yesno') {
     var list = f.type === 'yesno' ? ['はい','いいえ'] : (f.options || []);
     body = '<div class="chips" role="group" aria-labelledby="lb-' + id + '">' + list.map(function(o){
@@ -565,7 +567,7 @@ function fieldHTML(f, v){
   } else {
     body = '<textarea id="t-' + id + '" rows="2" aria-labelledby="lb-' + id + '" placeholder="ひとことでOK"></textarea>';
   }
-  return '<section class="field" data-id="' + id + '" data-type="' + f.type + '"><h2 class="f-label" id="lb-' + id + '">' + esc(f.label) + '</h2>' + body + '</section>';
+  return '<section class="field" data-id="' + id + '" data-type="' + f.type + '"><h2 class="f-label" id="lb-' + id + '"><span class="tape">' + esc(f.label) + '</span></h2>' + body + '</section>';
 }
 function grow(t){ t.style.height = 'auto'; t.style.height = Math.max(76, t.scrollHeight + 4) + 'px'; }
 
@@ -619,14 +621,7 @@ form.addEventListener('click', function(ev){
   var sec = btn.closest('.field'); if (!sec) return;
   var f = fieldById(sec.dataset.id); if (!f) return;
   var e = state.entries[cur] || {};
-  if (btn.classList.contains('min')) {
-    var sel = $('select.hour', sec);
-    if (sel.value === '') { toast('先に左の「時」を選んでね'); return; }
-    var val = pad(Number(sel.value)) + ':' + btn.dataset.min;
-    setVal(cur, f.id, val);
-    syncPressed(sec, '.min', function(b){ return b.dataset.min === btn.dataset.min; });
-    renderRibbon();
-  } else if (btn.classList.contains('opt')) {
+  if (btn.classList.contains('opt')) {
     var now = (e[f.id] === btn.dataset.v) ? '' : btn.dataset.v;
     setVal(cur, f.id, now);
     syncPressed(sec, '.opt', function(b){ return now !== '' && b.dataset.v === now; });
@@ -639,17 +634,15 @@ form.addEventListener('click', function(ev){
   }
 });
 form.addEventListener('change', function(ev){
-  var sel = ev.target.closest('select.hour'); if (!sel) return;
+  var sel = ev.target.closest('select.tsel'); if (!sel) return;
   var sec = sel.closest('.field'); var f = fieldById(sec.dataset.id); if (!f) return;
-  var e = state.entries[cur] || {};
-  if (sel.value === '') {
-    setVal(cur, f.id, '');
-    syncPressed(sec, '.min', function(){ return false; });
+  var hSel = $('select.hour', sec), mSel = $('select.minute', sec);
+  if (hSel.value === '') {
+    /* no hour yet: a minute picked first simply waits; clearing the hour clears the whole time */
+    if (sel === hSel) { setVal(cur, f.id, ''); mSel.value = ''; }
   } else {
-    var old = (typeof e[f.id] === 'string' && toMin(e[f.id]) != null) ? e[f.id].split(':')[1] : '';
-    var m = MINUTES.indexOf(old) >= 0 ? old : '00';
-    setVal(cur, f.id, pad(Number(sel.value)) + ':' + m);
-    syncPressed(sec, '.min', function(b){ return b.dataset.min === m; });
+    if (mSel.value === '') mSel.value = '00';
+    setVal(cur, f.id, pad(Number(hSel.value)) + ':' + mSel.value);
   }
   renderRibbon();
 });
